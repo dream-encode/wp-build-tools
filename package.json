@@ -29,6 +29,7 @@
     "test:quick": "bash tests/wp-release-test.sh --quick",
     "test:cleanup": "bash tests/wp-release-test.sh --cleanup-only",
     "test:detection": "bash tests/test-project-detection.sh",
-    "test:dry-run": "bash tests/test-dry-run.sh"
+    "test:dry-run": "bash tests/test-dry-run.sh",
+    "test:composer-lock": "bash tests/test-composer-lock-hash.sh"
   }
 }

@@ -111,6 +111,59 @@ function bump_package_json_version() {
     fi
 }
 
+# The content hash Composer stores in composer.lock for the composer.json in the
+# current directory, computed the way Composer computes it, without resolving
+# any package.
+function composer_content_hash() {
+    php -r '
+        $c = json_decode( file_get_contents( "composer.json" ), true );
+        $r = [];
+
+        foreach ( [ "name", "version", "require", "require-dev", "conflict", "replace", "provide", "minimum-stability", "prefer-stable", "repositories", "extra" ] as $k ) {
+            if ( array_key_exists( $k, $c ) ) {
+                $r[ $k ] = $c[ $k ];
+            }
+        }
+
+        if ( isset( $c["config"]["platform"] ) ) {
+            $r["config"]["platform"] = $c["config"]["platform"];
+        }
+
+        ksort( $r );
+
+        echo md5( json_encode( $r, 0 ) );
+    '
+}
+
+# Update version in composer.json. The version is part of the content hash in
+# composer.lock, so when the lock file was current before the bump its hash is
+# updated too; otherwise Composer reports the lock file as out of date after
+# every release. A lock file that was already out of date is left as it is.
+function bump_composer_json_version() {
+    local VERSION="$1"
+
+    if [ ! -f "composer.json" ]; then
+        return 0
+    fi
+
+    local LOCK_WAS_CURRENT="false"
+
+    if [ -f "composer.lock" ] && command -v php >/dev/null 2>&1; then
+        if [ "$(composer_content_hash)" = "$(jq -r '."content-hash" // ""' composer.lock)" ]; then
+            LOCK_WAS_CURRENT="true"
+        fi
+    fi
+
+    jq ".version = \"$VERSION\"" composer.json > composer.json.tmp && mv composer.json.tmp composer.json
+
+    if [ "$LOCK_WAS_CURRENT" = "true" ]; then
+        local NEW_HASH
+        NEW_HASH=$(composer_content_hash)
+
+        sed -E "s/(\"content-hash\": \")[0-9a-f]+\"/\1$NEW_HASH\"/" composer.lock > composer.lock.tmp && mv composer.lock.tmp composer.lock
+    fi
+}
+
 # Get package manager for project (yarn or npm).
 function get_package_manager_for_project() {
     if [ -f yarn.lock ]; then
@@ -573,7 +626,7 @@ function package_version_bump_interactive() {
     local COMPOSER_JSON_FILENAME='composer.json'
 
     if [ -f "$COMPOSER_JSON_FILENAME" ]; then
-        jq ".version = \"$NEW_VERSION\"" composer.json > composer.json.tmp && mv composer.json.tmp composer.json
+        bump_composer_json_version "$NEW_VERSION"
         echo "Updated version in $COMPOSER_JSON_FILENAME."
     fi
 
@@ -673,7 +726,7 @@ function package_version_bump_auto() {
 
     # Update composer.json if it exists
     if [ -f "composer.json" ]; then
-        jq ".version = \"$new_version\"" composer.json > composer.json.tmp && mv composer.json.tmp composer.json
+        bump_composer_json_version "$new_version"
         echo "Updated version in composer.json."
     fi
 

@@ -504,7 +504,7 @@ function git_create_release_quiet() {
 
             # Update composer.json if it exists
             if [ -f "composer.json" ]; then
-                jq ".version = \"$NEW_VERSION\"" composer.json > composer.json.tmp && mv composer.json.tmp composer.json
+                bump_composer_json_version "$NEW_VERSION"
 
                 echo "    - Updated composer.json."
             fi

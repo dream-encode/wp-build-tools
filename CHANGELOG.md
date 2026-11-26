@@ -1,5 +1,9 @@
 # Changelog
 
+## [NEXT_VERSION] - [UNRELEASED]
+* BUG: Release - Update the content hash in `composer.lock` when the version in `composer.json` is bumped. The version is part of that hash, so every release left Composer reporting the lock file as out of date. A lock file that was already out of date before the bump is left as it is.
+* TSK: Tests - Add `tests/test-composer-lock-hash.sh`.
+
 ## [0.11.1] - 2026-11-06
 * BUG: Release - Stop before making any change when the current branch is not `development` or `hotfix`, or when `main` does not exist. A repository with no `main` stopped at the merge step, after the tag and GitHub release, and the branch check ran after the POT commit.
 
